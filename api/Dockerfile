@@ -1,5 +1,5 @@
 # Image officielle, légère, version précisée même que la ci
-FROM node:22-alpine
+FROM node:26-alpine
 # Correctifs de sécurité publiés depuis la construction de l'image de base
 RUN apk upgrade --no-cache
 
