@@ -5,64 +5,62 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   qualite:
     name: Lint et tests unitaires
     runs-on: ubuntu-latest
-    # À compléter : les étapes, exécutées dans le dossier api/
     steps:
       - uses: actions/checkout@v7
-      - run: cd api && npm ci && npm run lint
-
-  integration:
-    name: Tests d'intégration (MySQL)
-    # À compléter : ce job attend la réussite du job qualite
-    needs: qualite
-    runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: Pr3tM@tos-dev
-          MYSQL_DATABASE: pretmatos
-        ports:
-          - 3307:3307
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptest-only"
-          --health-interval=5s
-          --health-retries=20
-    # À compléter : les variables DB_* attendues par les tests
-    env:
-      DB_HOST: 127.0.0.1
-      DB_PORT: 3307
-      DB_USER: pretmatos
-      DB_PASSWORD: Pr3tM@tos-dev
-      DB_NAME: pretmatos
-    # À compléter : les étapes, dont l'initialisation de la base (voir la fiche pratique)
-    steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm ci
+        working-directory: api
       - run: npm run lint
+        working-directory: api
       - run: npm run test:unit
-      - name: Charger le schéma
-        working-directory: .
-        run: mysql -h 127.0.0.1 -uroot -ptest-only prets_test < db/schema.sql
-      - run: npm run test:integration
+        working-directory: api
       - run: npm run coverage
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: couverture
-          path: api/coverage
-  image:
-    name: Build de l'image
+        working-directory: api
+
+  integration:
+    name: Tests d'intégration (MySQL)
+    needs: qualite
     runs-on: ubuntu-latest
-    needs: api
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-password
+          MYSQL_DATABASE: app_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only-password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ci-only-password
+      DB_NAME: app_test
     steps:
-      - uses: actions/checkout@v4
-      - run: docker build -t prets-api:ci api
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Initialiser la base
+        run: mysql -h 127.0.0.1 -P 3306 -u root -p"$DB_PASSWORD" app_test < db/schema.sql
+      - run: npm ci
+        working-directory: api
+      - run: npm run test:integration
+        working-directory: api
