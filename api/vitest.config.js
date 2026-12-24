@@ -10,6 +10,9 @@ export default defineConfig({
       include: ['src/**/*.js'],
       // Le serveur et l'accès à MySQL sont couverts par les tests d'intégration.
       exclude: ['src/server.js', 'src/db.js', 'src/repo.js'],
+      thresholds: {
+      lines: 70,
+      },
     },
   },
 });
