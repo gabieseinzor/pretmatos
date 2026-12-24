@@ -27,3 +27,19 @@ le bouton Merge est bloqué. PR fermée sans fusion.
 Pendant cette étape j'ai dû refaire mon workflow à cause d'erreurs dans mon fichier ci.yml
 (un job qui dépendait d'un job inconnu, les mots de passe et le port de MySQL pas cohérents, etc.), ça m'a pris beaucoup de temps.
 Je l'ai corrigé grâce aux détails des erreurs sur github au moment de l'exécution de la ci avec la PR #3 : les deux jobs sont verts.
+
+## Dockerfile (partie 3.1)
+
+| Problème | Ce que j'ai fait |
+|----------|------------------|
+| node:latest : la version change sans prévenir | j'ai mis `node:22-alpine` |
+| COPY . . avant l'installation : tout est réinstallé à chaque changement | je copie d'abord package.json, j'installe, puis je copie le code |
+| `npm install` : les versions peuvent changer | `npm ci` |
+| outils de développement dans l'image | `--omit=dev` |
+| mot de passe écrit dans l'image (`ENV DB_PASSWORD`) | supprimé |
+| le conteneur tourne en root | `USER node` |
+| `CMD npm start` | `CMD ["node", "src/server.js"]` |
+| pas de `.dockerignore` | créé |
+
+J'ai aussi ajouté `APP_VERSION` (la version de l'image) en m'appyant sur le support de cours et un des tp.
+Test : `docker compose up -d --build` puis `curl http://localhost:3000/api/health` répond ok.
