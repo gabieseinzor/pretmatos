@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HttpError, validerEmprunteur, validerId, verifierDisponible } from '../../src/regles.js';
+import { HttpError, validerEmprunteur, validerId, verifierDisponible, verifierRetour   } from '../../src/regles.js';
 
 describe('validerEmprunteur', () => {
   it('renvoie le nom sans les espaces autour', () => {
@@ -53,6 +53,32 @@ describe('verifierDisponible', () => {
   it('refuse un matériel inexistant (404)', () => {
     try {
       verifierDisponible(null);
+      expect.unreachable();
+    } catch (err) {
+      expect(err.status).toBe(404);
+    }
+  });
+
+});
+
+// nouveau test , un prêt déjà rendu qu'on essaie de rendre à nouveau
+describe('verifierRetour', () => {
+  it('laisse passer un prêt non rendu', () => {
+    expect(() => verifierRetour({ id: 1, rendu: false })).not.toThrow();
+  });
+
+  it('refuse un prêt déjà rendu (409)', () => {
+    try {
+      verifierRetour({ id: 1, rendu: true });
+      expect.unreachable();
+    } catch (err) {
+      expect(err.status).toBe(409);
+    }
+  });
+
+  it('refuse un prêt inexistant (404)', () => {
+    try {
+      verifierRetour(null);
       expect.unreachable();
     } catch (err) {
       expect(err.status).toBe(404);
